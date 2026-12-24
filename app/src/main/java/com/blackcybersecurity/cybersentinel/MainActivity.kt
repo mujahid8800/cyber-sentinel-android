@@ -26,99 +26,101 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(3, 8, 18)
         window.navigationBarColor = Color.rgb(3, 8, 18)
         showSplash()
-        handler.postDelayed({
-            if (!isFinishing) {
-                buildScreen()
-                refresh()
-            }
-        }, 1800)
+        handler.postDelayed({ if (!isFinishing) { buildScreen(); refresh() } }, 1300)
+    }
+
+    private fun brandHeader(splash: Boolean = false): LinearLayout {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(12, 12, 12, 12)
+        }
+        val mark = ImageView(this).apply {
+            setImageResource(R.drawable.ic_sentinel_brand)
+            contentDescription = "CYBER SENTINEL shield logo"
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        box.addView(mark, LinearLayout.LayoutParams(if (splash) 150.dp() else 86.dp(), if (splash) 150.dp() else 86.dp()))
+        val title = TextView(this).apply {
+            text = "CYBER"
+            textSize = if (splash) 34f else 27f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            letterSpacing = 0.12f
+        }
+        box.addView(title, matchWrap())
+        val sub = TextView(this).apply {
+            text = "SENTINEL"
+            textSize = if (splash) 35f else 29f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.rgb(0, 190, 255))
+            gravity = Gravity.CENTER
+            letterSpacing = 0.10f
+        }
+        box.addView(sub, matchWrap())
+        val tagline = TextView(this).apply {
+            text = "SCAN  •  PROTECT  •  SECURE"
+            textSize = 11f
+            setTextColor(Color.rgb(0, 190, 255))
+            gravity = Gravity.CENTER
+            letterSpacing = 0.16f
+            setPadding(0, 8, 0, 2)
+        }
+        box.addView(tagline, matchWrap())
+        return box
     }
 
     private fun showSplash() {
-        val splash = LinearLayout(this).apply {
+        val page = LinearLayout(this).apply {
             gravity = Gravity.CENTER
             setBackgroundColor(Color.rgb(3, 8, 18))
-            setPadding(18, 18, 18, 18)
         }
-        val logo = ImageView(this).apply {
-            setImageResource(R.drawable.cyber_sentinel_logo)
-            contentDescription = "CYBER SENTINEL"
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            adjustViewBounds = true
-        }
-        splash.addView(logo, LinearLayout.LayoutParams(-1, -1))
-        setContentView(splash)
+        page.addView(brandHeader(true), LinearLayout.LayoutParams(-1, -2))
+        setContentView(page)
     }
 
     private fun buildScreen() {
-        val bg = Color.rgb(7, 13, 22)
         val cyan = Color.rgb(0, 190, 255)
-        val white = Color.WHITE
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(22, 18, 22, 22)
-            setBackgroundColor(bg)
+            setPadding(16.dp(), 8.dp(), 16.dp(), 18.dp())
+            setBackgroundColor(Color.rgb(7, 13, 22))
         }
-
-        val logo = ImageView(this).apply {
-            setImageResource(R.drawable.cyber_sentinel_logo)
-            contentDescription = "CYBER SENTINEL logo"
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            adjustViewBounds = true
-        }
-        page.addView(logo, LinearLayout.LayoutParams(-1, 0, 2f).apply {
-            bottomMargin = 8
-        })
-
-        val subtitle = TextView(this).apply {
-            text = "SCAN  •  PROTECT  •  SECURE"
-            textSize = 12f
-            setTextColor(cyan)
-            gravity = Gravity.CENTER
-            letterSpacing = 0.16f
-            setPadding(0, 4, 0, 18)
-        }
-        page.addView(subtitle, matchWrap())
+        page.addView(brandHeader(), LinearLayout.LayoutParams(-1, 0, 2.2f))
 
         status = TextView(this).apply {
             textSize = 19f
-            setTextColor(white)
+            setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(16, 18, 16, 18)
+            setPadding(14, 16, 14, 16)
             background = rounded(Color.rgb(17, 29, 42), 12)
         }
-        page.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
+        page.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() })
 
         toggle = TextView(this).apply {
             textSize = 17f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             gravity = Gravity.CENTER
-            setPadding(16, 17, 16, 17)
+            setPadding(14, 16, 14, 16)
             isClickable = true
             isFocusable = true
             setTextColor(Color.rgb(4, 25, 17))
             background = rounded(cyan, 14)
-            contentDescription = "Protection on off switch"
             setOnClickListener { toggleProtection() }
         }
-        page.addView(toggle, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 20 })
+        page.addView(toggle, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() })
 
         val featureBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 14, 18, 14)
+            setPadding(16.dp(), 10.dp(), 16.dp(), 10.dp())
             background = rounded(Color.rgb(13, 23, 35), 12)
         }
-        val features = listOf(
-            "Ad & tracker filtering",
-            "Adult-content filtering",
-            "Safer DNS for known malicious domains",
-            "No account required · No browsing history stored"
-        )
-        features.forEach { label ->
+        listOf("Ad & tracker filtering", "Adult-content filtering", "Safer DNS for known malicious domains", "No account required · No browsing history stored").forEach { label ->
             val row = TextView(this).apply {
-                textSize = 16f
-                setPadding(0, 10, 0, 10)
+                textSize = 15f
+                setPadding(0, 8.dp(), 0, 8.dp())
                 gravity = Gravity.CENTER_VERTICAL
                 setTextColor(Color.rgb(155, 169, 184))
             }
@@ -128,19 +130,18 @@ class MainActivity : Activity() {
         page.addView(featureBox, matchWrap())
 
         val note = TextView(this).apply {
-            text = "Uses a free family-safe DNS resolver. No filter catches every ad or threat. Banking and payment apps should be tested on your phone before relying on protection. If Android reports “Private DNS server cannot be accessed”, set Settings > Network & internet > Private DNS to Automatic, then try again."
+            text = "Uses a family-safe DNS resolver. DNS filtering cannot block every ad or threat. Payment apps such as bKash, Nagad and Rocket must be tested on your device. If any app has connection trouble, turn protection off."
             textSize = 11f
             setTextColor(Color.LTGRAY)
-            setPadding(4, 16, 4, 8)
+            setPadding(3.dp(), 12.dp(), 3.dp(), 5.dp())
         }
         page.addView(note, matchWrap())
-
         val credit = TextView(this).apply {
             text = "BLACK CYBER SECURITY BANGLADESH TEAM"
             textSize = 10f
             setTextColor(Color.GRAY)
             gravity = Gravity.CENTER
-            setPadding(0, 12, 0, 0)
+            setPadding(0, 8.dp(), 0, 0)
         }
         page.addView(credit, matchWrap())
         setContentView(page)
@@ -155,9 +156,7 @@ class MainActivity : Activity() {
             if (consent != null) {
                 @Suppress("DEPRECATION")
                 startActivityForResult(consent, REQUEST_VPN)
-            } else {
-                launchService()
-            }
+            } else launchService()
         }
     }
 
@@ -185,23 +184,13 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated by Android; VPN consent result remains compatible")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_VPN && resultCode == RESULT_OK) launchService()
-        else refresh()
+        if (requestCode == REQUEST_VPN && resultCode == RESULT_OK) launchService() else refresh()
     }
-
-    override fun onResume() {
-        super.onResume()
-        if (::status.isInitialized) refresh()
-    }
-
+    override fun onResume() { super.onResume(); if (::status.isInitialized) refresh() }
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = radius * resources.displayMetrics.density
+        setColor(color); cornerRadius = radius * resources.displayMetrics.density
     }
-
-    private fun matchWrap() = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-    )
-
+    private fun Int.dp() = (this * resources.displayMetrics.density).toInt()
+    private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     companion object { private const val REQUEST_VPN = 4107 }
 }

@@ -10,7 +10,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -24,46 +23,61 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(7, 13, 22)
-        window.navigationBarColor = Color.rgb(7, 13, 22)
-        buildScreen()
-        refresh()
+        window.statusBarColor = Color.rgb(3, 8, 18)
+        window.navigationBarColor = Color.rgb(3, 8, 18)
+        showSplash()
+        handler.postDelayed({
+            if (!isFinishing) {
+                buildScreen()
+                refresh()
+            }
+        }, 1800)
+    }
+
+    private fun showSplash() {
+        val splash = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(3, 8, 18))
+            setPadding(18, 18, 18, 18)
+        }
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.cyber_sentinel_logo)
+            contentDescription = "CYBER SENTINEL"
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+        }
+        splash.addView(logo, LinearLayout.LayoutParams(-1, -1))
+        setContentView(splash)
     }
 
     private fun buildScreen() {
         val bg = Color.rgb(7, 13, 22)
-        val green = Color.rgb(47, 220, 143)
+        val cyan = Color.rgb(0, 190, 255)
         val white = Color.WHITE
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(22, 26, 22, 22)
+            setPadding(22, 18, 22, 22)
             setBackgroundColor(bg)
         }
 
         val logo = ImageView(this).apply {
-            setImageResource(R.drawable.ic_sentinel_mark)
+            setImageResource(R.drawable.cyber_sentinel_logo)
             contentDescription = "CYBER SENTINEL logo"
             scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
         }
-        page.addView(logo, LinearLayout.LayoutParams(76, 76).apply { bottomMargin = 12 })
-
-        val title = TextView(this).apply {
-            text = "CYBER SENTINEL"
-            textSize = 27f
-            setTextColor(white)
-            gravity = Gravity.CENTER
-            letterSpacing = 0.08f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        page.addView(title, matchWrap())
+        page.addView(logo, LinearLayout.LayoutParams(-1, 0, 2f).apply {
+            bottomMargin = 8
+        })
 
         val subtitle = TextView(this).apply {
-            text = "YOUR DIGITAL WORLD. YOUR PROTECTION."
-            textSize = 11f
-            setTextColor(green)
+            text = "SCAN  •  PROTECT  •  SECURE"
+            textSize = 12f
+            setTextColor(cyan)
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 24)
+            letterSpacing = 0.16f
+            setPadding(0, 4, 0, 18)
         }
         page.addView(subtitle, matchWrap())
 
@@ -84,7 +98,7 @@ class MainActivity : Activity() {
             isClickable = true
             isFocusable = true
             setTextColor(Color.rgb(4, 25, 17))
-            background = rounded(green, 14)
+            background = rounded(cyan, 14)
             contentDescription = "Protection on off switch"
             setOnClickListener { toggleProtection() }
         }
@@ -114,7 +128,7 @@ class MainActivity : Activity() {
         page.addView(featureBox, matchWrap())
 
         val note = TextView(this).apply {
-            text = "Uses a free family-safe DNS resolver. No filter catches every ad or threat. If Android reports “Private DNS server cannot be accessed”, set Settings > Network & internet > Private DNS to Automatic, then try again."
+            text = "Uses a free family-safe DNS resolver. No filter catches every ad or threat. Banking and payment apps should be tested on your phone before relying on protection. If Android reports “Private DNS server cannot be accessed”, set Settings > Network & internet > Private DNS to Automatic, then try again."
             textSize = 11f
             setTextColor(Color.LTGRAY)
             setPadding(4, 16, 4, 8)
@@ -161,10 +175,10 @@ class MainActivity : Activity() {
         status.text = if (running) "🛡 Protection is ON" else "Protection is OFF"
         toggle.text = if (running) "●  TURN PROTECTION OFF" else "●  TURN PROTECTION ON"
         toggle.setTextColor(if (running) Color.WHITE else Color.rgb(4, 25, 17))
-        toggle.background = rounded(if (running) Color.rgb(190, 61, 68) else Color.rgb(47, 220, 143), 14)
+        toggle.background = rounded(if (running) Color.rgb(190, 61, 68) else Color.rgb(0, 190, 255), 14)
         featureRows.forEach { (view, label) ->
             view.text = (if (running) "✓  " else "○  ") + label
-            view.setTextColor(if (running) Color.rgb(47, 220, 143) else Color.rgb(155, 169, 184))
+            view.setTextColor(if (running) Color.rgb(0, 190, 255) else Color.rgb(155, 169, 184))
         }
     }
 

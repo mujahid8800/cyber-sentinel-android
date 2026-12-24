@@ -5,8 +5,8 @@
     <application
         android:allowBackup="false"
         android:label="CYBER SENTINEL"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:icon="@mipmap/cyber_sentinel_launcher"
+        android:roundIcon="@mipmap/cyber_sentinel_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity

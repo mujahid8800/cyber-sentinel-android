@@ -209,7 +209,7 @@ class DnsVpnService : VpnService() {
         private const val NOTIFICATION_ID = 901
         private const val VPN_CLIENT = "10.111.222.2"
         private const val VPN_DNS = "10.111.222.1"
-        private val VPN_DNS_BYTES = byteArrayOf(10, 111, 222, 1)
+        private val VPN_DNS_BYTES = byteArrayOf(10.toByte(), 111.toByte(), 222.toByte(), 1.toByte())
         private const val ADGUARD_FAMILY_DNS = "94.140.14.15"
         @Volatile var isRunning: Boolean = false
     }

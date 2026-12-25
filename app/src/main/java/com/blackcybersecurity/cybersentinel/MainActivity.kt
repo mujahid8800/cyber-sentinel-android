@@ -2,6 +2,7 @@ package com.blackcybersecurity.cybersentinel
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.net.VpnService
 import android.os.Bundle
 import android.os.Handler
@@ -9,10 +10,13 @@ import android.os.Looper
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -88,7 +92,7 @@ class MainActivity : Activity() {
             setPadding(16.dp(), 8.dp(), 16.dp(), 18.dp())
             setBackgroundColor(Color.rgb(7, 13, 22))
         }
-        page.addView(brandHeader(), LinearLayout.LayoutParams(-1, 0, 2.2f))
+        page.addView(brandHeader(), matchWrap())
 
         status = TextView(this).apply {
             textSize = 19f
@@ -129,8 +133,64 @@ class MainActivity : Activity() {
         }
         page.addView(featureBox, matchWrap())
 
+        val scannerBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())
+            background = rounded(Color.rgb(13, 23, 35), 12)
+        }
+        val scannerTitle = TextView(this).apply {
+            text = "CYBER LINK SCANNER"
+            textSize = 18f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(cyan)
+        }
+        scannerBox.addView(scannerTitle, matchWrap())
+        val scannerHelp = TextView(this).apply {
+            text = "Paste a website link below. The first version checks suspicious URL patterns on this phone; it does not send your link to a server."
+            textSize = 12f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 6.dp(), 0, 10.dp())
+        }
+        scannerBox.addView(scannerHelp, matchWrap())
+        val linkInput = EditText(this).apply {
+            hint = "https://example.com"
+            setHintTextColor(Color.GRAY)
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            singleLine = true
+            setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
+            background = rounded(Color.rgb(25, 39, 54), 9)
+        }
+        scannerBox.addView(linkInput, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9.dp() })
+        val scanButton = TextView(this).apply {
+            text = "SCAN LINK"
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(4, 25, 17))
+            setPadding(12.dp(), 12.dp(), 12.dp(), 12.dp())
+            background = rounded(cyan, 10)
+            isClickable = true
+            isFocusable = true
+        }
+        scannerBox.addView(scanButton, matchWrap())
+        val scanResult = TextView(this).apply {
+            text = "Scan result will appear here."
+            textSize = 13f
+            setTextColor(Color.LTGRAY)
+            setPadding(2.dp(), 10.dp(), 2.dp(), 0)
+        }
+        scannerBox.addView(scanResult, matchWrap())
+        scanButton.setOnClickListener {
+            val result = inspectLink(linkInput.text.toString())
+            scanResult.text = result.first + "\n" + result.second
+            scanResult.setTextColor(if (result.first.startsWith("SUSPICIOUS") || result.first.startsWith("INVALID")) Color.rgb(255, 120, 120) else Color.rgb(255, 205, 90))
+        }
+        page.addView(scannerBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 14.dp() })
+
         val note = TextView(this).apply {
-            text = "Uses a family-safe DNS resolver. DNS filtering cannot block every ad or threat. Payment apps such as bKash, Nagad and Rocket must be tested on your device. If any app has connection trouble, turn protection off."
+            text = "DNS filtering cannot block every ad or threat. The link scanner is a basic offline check, not a guarantee. A link marked UNKNOWN may still be dangerous. Payment apps such as bKash, Nagad and Rocket must be tested on your device. If any app has connection trouble, turn protection off."
             textSize = 11f
             setTextColor(Color.LTGRAY)
             setPadding(3.dp(), 12.dp(), 3.dp(), 5.dp())
@@ -144,7 +204,40 @@ class MainActivity : Activity() {
             setPadding(0, 8.dp(), 0, 0)
         }
         page.addView(credit, matchWrap())
-        setContentView(page)
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(Color.rgb(7, 13, 22))
+            addView(page, ScrollView.LayoutParams(-1, -2))
+        }
+        setContentView(scroll)
+    }
+
+    private fun inspectLink(raw: String): Pair<String, String> {
+        val input = raw.trim()
+        if (input.isEmpty()) return Pair("INVALID LINK", "Please paste a website link first.")
+        if (input.any { it.isWhitespace() }) return Pair("INVALID LINK", "The link contains spaces. Check the copied address.")
+        val candidate = if (input.contains("://")) input else "https://$input"
+        val uri = try { Uri.parse(candidate) } catch (_: Exception) { null }
+        val host = uri?.host?.lowercase()
+        if (uri == null || host.isNullOrBlank() || !host.contains(".")) {
+            return Pair("INVALID LINK", "A valid website hostname could not be read.")
+        }
+
+        val reasons = mutableListOf<String>()
+        if (uri.scheme?.lowercase() != "https") reasons.add("The link does not use HTTPS.")
+        if (uri.userInfo != null || candidate.substringAfter("://", "").substringBefore("/").contains("@")) {
+            reasons.add("The address uses an @ sign that can disguise the real destination.")
+        }
+        if (host.startsWith("xn--") || host.split(".").any { it.startsWith("xn--") }) reasons.add("The hostname contains punycode characters.")
+        if (host.matches(Regex("^(\\d{1,3}\\.){3}\\d{1,3}$"))) reasons.add("The destination is a raw IP address, not a normal domain.")
+        if (host.count { it == '-' } >= 3) reasons.add("The hostname contains several hyphens.")
+        if (host.split(".").size >= 5) reasons.add("The hostname has many subdomains.")
+        if (candidate.length > 180) reasons.add("The link is unusually long.")
+        val suspiciousWords = listOf("login", "verify", "password", "otp", "wallet", "bank", "account", "secure", "update", "confirm")
+        if (suspiciousWords.any { host.contains(it) }) reasons.add("The hostname contains words often used in fake sign-in links.")
+        if (reasons.isNotEmpty()) return Pair("SUSPICIOUS — BE CAREFUL", reasons.joinToString("\n• ", prefix = "• "))
+        return Pair("UNKNOWN — NOT VERIFIED", "No obvious warning pattern was found, but this does not prove the website is safe. Do not enter passwords, OTPs or payment details unless you trust the site.")
     }
 
     private fun toggleProtection() {

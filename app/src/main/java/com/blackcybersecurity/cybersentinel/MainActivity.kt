@@ -146,7 +146,7 @@ class MainActivity : Activity() {
         }
         scannerBox.addView(scannerTitle, matchWrap())
         val scannerHelp = TextView(this).apply {
-            text = "Paste a website link below. The first version checks suspicious URL patterns on this phone; it does not send your link to a server."
+            text = "Paste a website link below. CYBER SENTINEL checks suspicious patterns and compares the address with the free OpenPhish phishing feed. Your link is not uploaded."
             textSize = 12f
             setTextColor(Color.LTGRAY)
             setPadding(0, 6.dp(), 0, 10.dp())
@@ -183,14 +183,46 @@ class MainActivity : Activity() {
         }
         scannerBox.addView(scanResult, matchWrap())
         scanButton.setOnClickListener {
-            val result = inspectLink(linkInput.text.toString())
-            scanResult.text = result.first + "\n" + result.second
-            scanResult.setTextColor(if (result.first.startsWith("SUSPICIOUS") || result.first.startsWith("INVALID")) Color.rgb(255, 120, 120) else Color.rgb(255, 205, 90))
+            val raw = linkInput.text.toString()
+            val local = inspectLink(raw)
+            if (local.first.startsWith("INVALID")) {
+                scanResult.text = local.first + "\n" + local.second
+                scanResult.setTextColor(Color.rgb(255, 120, 120))
+            } else {
+                scanResult.text = "CHECKING ONLINE THREAT FEED…"
+                scanResult.setTextColor(Color.rgb(0, 190, 255))
+                scanButton.isEnabled = false
+                Thread {
+                    val threat = LinkThreatFeed(this).check(raw)
+                    runOnUiThread {
+                        scanButton.isEnabled = true
+                        when (threat) {
+                            LinkThreatFeed.Result.PHISHING -> {
+                                scanResult.text = "DANGEROUS — KNOWN PHISHING LINK\\nThis address matches a known phishing entry in the OpenPhish community feed. Do not open it or enter any information."
+                                scanResult.setTextColor(Color.rgb(255, 90, 90))
+                            }
+                            LinkThreatFeed.Result.NOT_LISTED -> {
+                                if (local.first.startsWith("SUSPICIOUS")) {
+                                    scanResult.text = local.first + "\\n" + local.second + "\\n\\nOpenPhish: no matching entry found. This does NOT mean the link is safe."
+                                    scanResult.setTextColor(Color.rgb(255, 120, 120))
+                                } else {
+                                    scanResult.text = "NOT LISTED — NOT VERIFIED\\nNo match was found in the OpenPhish community feed and no obvious local warning pattern was found. This does NOT prove the website is safe. Never enter passwords, OTPs or payment details unless you independently trust the site."
+                                    scanResult.setTextColor(Color.rgb(255, 205, 90))
+                                }
+                            }
+                            LinkThreatFeed.Result.UNAVAILABLE -> {
+                                scanResult.text = local.first + "\\n" + local.second + "\\n\\nONLINE CHECK UNAVAILABLE — the threat feed could not be reached. The result is not verified; do not treat it as safe."
+                                scanResult.setTextColor(Color.rgb(255, 205, 90))
+                            }
+                        }
+                    }
+                }.start()
+            }
         }
         page.addView(scannerBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 14.dp() })
 
         val note = TextView(this).apply {
-            text = "DNS filtering cannot block every ad or threat. The link scanner is a basic offline check, not a guarantee. A link marked UNKNOWN may still be dangerous. Payment apps such as bKash, Nagad and Rocket must be tested on your device. If any app has connection trouble, turn protection off."
+            text = "DNS filtering cannot block every ad or threat. Link scanning checks a community phishing feed and local warning patterns; it cannot detect every malicious site or guarantee safety. Payment apps such as bKash, Nagad and Rocket must be tested on your device. If any app has connection trouble, turn protection off."
             textSize = 11f
             setTextColor(Color.LTGRAY)
             setPadding(3.dp(), 12.dp(), 3.dp(), 5.dp())

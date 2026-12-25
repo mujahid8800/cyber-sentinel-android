@@ -176,12 +176,16 @@ class MainActivity : Activity() {
         }
         scannerBox.addView(scanButton, matchWrap())
         val terminal = TextView(this).apply {
-            text = "root@cyber-sentinel:~# waiting_for_scan\n[SYS] Security terminal initialized\n[SYS] Ready for URL analysis"
+            text = "╔══ CYBER SENTINEL // LIVE CONSOLE ══╗\\nroot@sentinel:~# awaiting_target_\\n[SYS] Secure analysis engine online\\n[SYS] Threat intelligence module ready\\n╚═══════════════════════════════════╝"
             textSize = 11f
-            typeface = Typeface.MONOSPACE
+            typeface = Typeface.create("monospace", Typeface.BOLD)
             setTextColor(Color.rgb(65, 255, 135))
-            setPadding(12.dp(), 12.dp(), 12.dp(), 12.dp())
-            background = rounded(Color.rgb(2, 8, 5), 9)
+            setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())
+            setLineSpacing(3.dp().toFloat(), 1.0f)
+            letterSpacing = 0.025f
+            minHeight = 142.dp()
+            background = rounded(Color.rgb(1, 7, 5), 10)
+            elevation = 5.dp().toFloat()
         }
         scannerBox.addView(terminal, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 10.dp() })
         val scanResult = TextView(this).apply {
@@ -194,49 +198,72 @@ class MainActivity : Activity() {
         scanButton.setOnClickListener {
             val raw = linkInput.text.toString()
             val local = inspectLink(raw)
-            terminal.text = "root@cyber-sentinel:~# start_link_scan\n[+] Initializing security engine...\n[+] Reading submitted URL..."
-            scanResult.text = "Scan running. See live terminal above."
-            scanResult.setTextColor(Color.rgb(0, 190, 255))
+
+            // A new target always clears the previous report immediately.
+            scanResult.text = ""
+            scanResult.setTextColor(Color.LTGRAY)
+            terminal.text = "╔══ CYBER SENTINEL // LIVE CONSOLE ══╗\\nroot@sentinel:~# new_scan --target\\n[SYS] Previous report cleared\\n[SYS] Initializing analysis session..."
+            terminal.setTextColor(Color.rgb(65, 255, 135))
+
             if (local.first.startsWith("INVALID")) {
-                terminal.append("\n[!] URL validation failed\n[-] SCAN INCOMPLETE")
-                terminal.setTextColor(Color.rgb(255, 100, 100))
-                scanResult.text = local.first + "\n" + local.second
+                terminal.append("\\n[ERR] URL validation failed\\n[STOP] Scan aborted — invalid target")
+                terminal.setTextColor(Color.rgb(255, 95, 95))
+                scanResult.text = local.first + "\\n" + local.second
                 scanResult.setTextColor(Color.rgb(255, 120, 120))
-            } else {
-                terminal.append("\n[+] URL structure parsed\n[+] Checking suspicious patterns...\n[+] Connecting to OpenPhish community feed...")
-                scanButton.isEnabled = false
-                Thread {
-                    val threat = LinkThreatFeed(this).check(raw)
-                    runOnUiThread {
-                        scanButton.isEnabled = true
-                        when (threat) {
-                            LinkThreatFeed.Result.PHISHING -> {
-                                terminal.append("\n[!] KNOWN PHISHING MATCH DETECTED\n[+] Threat feed lookup completed\n[!] SCAN SUCCESS — THREAT FOUND")
-                                terminal.setTextColor(Color.rgb(255, 75, 75))
-                                scanResult.text = "DANGEROUS — KNOWN PHISHING LINK\nThis address matches a known phishing entry in the OpenPhish community feed. Do not open it or enter any information."
-                                scanResult.setTextColor(Color.rgb(255, 90, 90))
-                            }
-                            LinkThreatFeed.Result.NOT_LISTED -> {
-                                terminal.append("\n[+] Threat feed lookup completed\n[+] No known feed match\n[✓] SCAN SUCCESS — CHECKS COMPLETED")
-                                terminal.setTextColor(Color.rgb(65, 255, 135))
-                                if (local.first.startsWith("SUSPICIOUS")) {
-                                    scanResult.text = local.first + "\n" + local.second + "\n\nOpenPhish: no matching entry found. This does NOT mean the link is safe."
-                                    scanResult.setTextColor(Color.rgb(255, 120, 120))
-                                } else {
-                                    scanResult.text = "NOT LISTED — NOT VERIFIED\nNo match was found in the OpenPhish community feed and no obvious local warning pattern was found. This does NOT prove the website is safe. Never enter passwords, OTPs or payment details unless you independently trust the site."
-                                    scanResult.setTextColor(Color.rgb(255, 205, 90))
-                                }
-                            }
-                            LinkThreatFeed.Result.UNAVAILABLE -> {
-                                terminal.append("\n[!] Threat feed connection unavailable\n[!] ONLINE CHECK INCOMPLETE")
-                                terminal.setTextColor(Color.rgb(255, 190, 70))
-                                scanResult.text = local.first + "\n" + local.second + "\n\nONLINE CHECK UNAVAILABLE — the threat feed could not be reached. The result is not verified; do not treat it as safe."
+                return@setOnClickListener
+            }
+
+            scanButton.isEnabled = false
+            scanButton.text = "SCANNING..."
+            scanResult.text = "Analyzing new target…"
+            scanResult.setTextColor(Color.rgb(0, 190, 255))
+
+            val targetHost = Uri.parse(if (raw.contains("://")) raw else "https://$raw").host ?: "unknown"
+            val stages = listOf(
+                "[+] target parsed: $targetHost",
+                "[+] heuristic engine: inspecting URL patterns",
+                "[+] threat-intel: connecting to OpenPhish feed",
+                "[+] comparing hostname against community indicators"
+            )
+            stages.forEachIndexed { index, line ->
+                handler.postDelayed({
+                    if (!isFinishing) terminal.append("\\n" + line)
+                }, (index * 420L) + 250L)
+            }
+
+            Thread {
+                try { Thread.sleep(1750) } catch (_: InterruptedException) { }
+                val threat = LinkThreatFeed(this).check(raw)
+                runOnUiThread {
+                    scanButton.isEnabled = true
+                    scanButton.text = "SCAN LINK"
+                    when (threat) {
+                        LinkThreatFeed.Result.PHISHING -> {
+                            terminal.append("\\n[!!] MATCH: KNOWN PHISHING INDICATOR\\n[+] Intelligence lookup complete\\n[!] SCAN COMPLETE // THREAT FOUND")
+                            terminal.setTextColor(Color.rgb(255, 75, 75))
+                            scanResult.text = "DANGEROUS — KNOWN PHISHING LINK\\nThis address matches a known phishing entry in the OpenPhish community feed. Do not open it or enter any information."
+                            scanResult.setTextColor(Color.rgb(255, 90, 90))
+                        }
+                        LinkThreatFeed.Result.NOT_LISTED -> {
+                            terminal.append("\\n[+] No matching entry in current feed\\n[✓] SCAN COMPLETE // CHECKS FINISHED\\n[!] NOT LISTED does not mean SAFE")
+                            terminal.setTextColor(Color.rgb(65, 255, 135))
+                            if (local.first.startsWith("SUSPICIOUS")) {
+                                scanResult.text = local.first + "\\n" + local.second + "\\n\\nOpenPhish: no matching entry found. This does NOT mean the link is safe."
+                                scanResult.setTextColor(Color.rgb(255, 120, 120))
+                            } else {
+                                scanResult.text = "NOT LISTED — NOT VERIFIED\\nNo match was found in the OpenPhish community feed and no obvious local warning pattern was found. This does NOT prove the website is safe. Never enter passwords, OTPs or payment details unless you independently trust the site."
                                 scanResult.setTextColor(Color.rgb(255, 205, 90))
                             }
                         }
+                        LinkThreatFeed.Result.UNAVAILABLE -> {
+                            terminal.append("\\n[!!] Threat feed connection unavailable\\n[!] ONLINE CHECK INCOMPLETE — RESULT UNVERIFIED")
+                            terminal.setTextColor(Color.rgb(255, 190, 70))
+                            scanResult.text = local.first + "\\n" + local.second + "\\n\\nONLINE CHECK UNAVAILABLE — the threat feed could not be reached. The result is not verified; do not treat it as safe."
+                            scanResult.setTextColor(Color.rgb(255, 205, 90))
+                        }
                     }
-                }.start()
-            }
+                }
+            }.start()
         }
         page.addView(scannerBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 14.dp() })
 

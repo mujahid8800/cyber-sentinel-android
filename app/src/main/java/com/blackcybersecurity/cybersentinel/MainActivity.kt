@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var toggle: TextView
     private val featureRows = mutableListOf<Pair<TextView, String>>()
     private val handler = Handler(Looper.getMainLooper())
+    private var scanSession = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -162,7 +163,24 @@ class MainActivity : Activity() {
             setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
             background = rounded(Color.rgb(25, 39, 54), 9)
         }
-        scannerBox.addView(linkInput, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9.dp() })
+        val linkRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        linkRow.addView(linkInput, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8.dp() })
+        val cancelButton = TextView(this).apply {
+            text = "CANCEL"
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding(12.dp(), 13.dp(), 12.dp(), 13.dp())
+            background = rounded(Color.rgb(180, 48, 58), 9)
+            isClickable = true
+            isFocusable = true
+        }
+        linkRow.addView(cancelButton, LinearLayout.LayoutParams(-2, -2))
+        scannerBox.addView(linkRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9.dp() })
         val scanButton = TextView(this).apply {
             text = "SCAN LINK"
             textSize = 15f
@@ -195,7 +213,19 @@ class MainActivity : Activity() {
             setPadding(2.dp(), 10.dp(), 2.dp(), 0)
         }
         scannerBox.addView(scanResult, matchWrap())
+        cancelButton.setOnClickListener {
+            // Invalidate any in-flight scan so its background result cannot overwrite cancellation.
+            scanSession++
+            linkInput.text.clear()
+            scanButton.isEnabled = true
+            scanButton.text = "SCAN LINK"
+            scanResult.text = "Scan cancelled. Link cleared."
+            scanResult.setTextColor(Color.LTGRAY)
+            terminal.text = "╔══ CYBER SENTINEL // LIVE CONSOLE ══╗\nroot@sentinel:~# cancel --clear\n[SYS] Scan cancelled by user\n[SYS] URL input cleared\n[SYS] Ready for a new target"
+            terminal.setTextColor(Color.rgb(255, 190, 70))
+        }
         scanButton.setOnClickListener {
+            val thisSession = ++scanSession
             val raw = linkInput.text.toString()
             val local = inspectLink(raw)
 
@@ -227,7 +257,7 @@ class MainActivity : Activity() {
             )
             stages.forEachIndexed { index, line ->
                 handler.postDelayed({
-                    if (!isFinishing) terminal.append("\\n" + line)
+                    if (!isFinishing && thisSession == scanSession) terminal.append("\\n" + line)
                 }, (index * 420L) + 250L)
             }
 
@@ -235,6 +265,7 @@ class MainActivity : Activity() {
                 try { Thread.sleep(1750) } catch (_: InterruptedException) { }
                 val threat = LinkThreatFeed(this).check(raw)
                 runOnUiThread {
+                    if (thisSession != scanSession || isFinishing) return@runOnUiThread
                     scanButton.isEnabled = true
                     scanButton.text = "SCAN LINK"
                     when (threat) {

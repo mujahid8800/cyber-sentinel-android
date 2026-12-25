@@ -198,20 +198,20 @@ class MainActivity : Activity() {
                         scanButton.isEnabled = true
                         when (threat) {
                             LinkThreatFeed.Result.PHISHING -> {
-                                scanResult.text = "DANGEROUS — KNOWN PHISHING LINK\\nThis address matches a known phishing entry in the OpenPhish community feed. Do not open it or enter any information."
+                                scanResult.text = "DANGEROUS — KNOWN PHISHING LINK\nThis address matches a known phishing entry in the OpenPhish community feed. Do not open it or enter any information."
                                 scanResult.setTextColor(Color.rgb(255, 90, 90))
                             }
                             LinkThreatFeed.Result.NOT_LISTED -> {
                                 if (local.first.startsWith("SUSPICIOUS")) {
-                                    scanResult.text = local.first + "\\n" + local.second + "\\n\\nOpenPhish: no matching entry found. This does NOT mean the link is safe."
+                                    scanResult.text = local.first + "\n" + local.second + "\n\nOpenPhish: no matching entry found. This does NOT mean the link is safe."
                                     scanResult.setTextColor(Color.rgb(255, 120, 120))
                                 } else {
-                                    scanResult.text = "NOT LISTED — NOT VERIFIED\\nNo match was found in the OpenPhish community feed and no obvious local warning pattern was found. This does NOT prove the website is safe. Never enter passwords, OTPs or payment details unless you independently trust the site."
+                                    scanResult.text = "NOT LISTED — NOT VERIFIED\nNo match was found in the OpenPhish community feed and no obvious local warning pattern was found. This does NOT prove the website is safe. Never enter passwords, OTPs or payment details unless you independently trust the site."
                                     scanResult.setTextColor(Color.rgb(255, 205, 90))
                                 }
                             }
                             LinkThreatFeed.Result.UNAVAILABLE -> {
-                                scanResult.text = local.first + "\\n" + local.second + "\\n\\nONLINE CHECK UNAVAILABLE — the threat feed could not be reached. The result is not verified; do not treat it as safe."
+                                scanResult.text = local.first + "\n" + local.second + "\n\nONLINE CHECK UNAVAILABLE — the threat feed could not be reached. The result is not verified; do not treat it as safe."
                                 scanResult.setTextColor(Color.rgb(255, 205, 90))
                             }
                         }

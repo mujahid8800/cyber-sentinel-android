@@ -158,7 +158,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             textSize = 14f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            singleLine = true
+            isSingleLine = true
             setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
             background = rounded(Color.rgb(25, 39, 54), 9)
         }
@@ -208,7 +208,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(Color.rgb(7, 13, 22))
-            addView(page, ScrollView.LayoutParams(-1, -2))
+            addView(page, ViewGroup.LayoutParams(-1, -2))
         }
         setContentView(scroll)
     }

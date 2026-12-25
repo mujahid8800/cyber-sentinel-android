@@ -175,6 +175,15 @@ class MainActivity : Activity() {
             isFocusable = true
         }
         scannerBox.addView(scanButton, matchWrap())
+        val terminal = TextView(this).apply {
+            text = "root@cyber-sentinel:~# waiting_for_scan\n[SYS] Security terminal initialized\n[SYS] Ready for URL analysis"
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.rgb(65, 255, 135))
+            setPadding(12.dp(), 12.dp(), 12.dp(), 12.dp())
+            background = rounded(Color.rgb(2, 8, 5), 9)
+        }
+        scannerBox.addView(terminal, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 10.dp() })
         val scanResult = TextView(this).apply {
             text = "Scan result will appear here."
             textSize = 13f
@@ -185,12 +194,16 @@ class MainActivity : Activity() {
         scanButton.setOnClickListener {
             val raw = linkInput.text.toString()
             val local = inspectLink(raw)
+            terminal.text = "root@cyber-sentinel:~# start_link_scan\n[+] Initializing security engine...\n[+] Reading submitted URL..."
+            scanResult.text = "Scan running. See live terminal above."
+            scanResult.setTextColor(Color.rgb(0, 190, 255))
             if (local.first.startsWith("INVALID")) {
+                terminal.append("\n[!] URL validation failed\n[-] SCAN INCOMPLETE")
+                terminal.setTextColor(Color.rgb(255, 100, 100))
                 scanResult.text = local.first + "\n" + local.second
                 scanResult.setTextColor(Color.rgb(255, 120, 120))
             } else {
-                scanResult.text = "CHECKING ONLINE THREAT FEED…"
-                scanResult.setTextColor(Color.rgb(0, 190, 255))
+                terminal.append("\n[+] URL structure parsed\n[+] Checking suspicious patterns...\n[+] Connecting to OpenPhish community feed...")
                 scanButton.isEnabled = false
                 Thread {
                     val threat = LinkThreatFeed(this).check(raw)
@@ -198,10 +211,14 @@ class MainActivity : Activity() {
                         scanButton.isEnabled = true
                         when (threat) {
                             LinkThreatFeed.Result.PHISHING -> {
+                                terminal.append("\n[!] KNOWN PHISHING MATCH DETECTED\n[+] Threat feed lookup completed\n[!] SCAN SUCCESS — THREAT FOUND")
+                                terminal.setTextColor(Color.rgb(255, 75, 75))
                                 scanResult.text = "DANGEROUS — KNOWN PHISHING LINK\nThis address matches a known phishing entry in the OpenPhish community feed. Do not open it or enter any information."
                                 scanResult.setTextColor(Color.rgb(255, 90, 90))
                             }
                             LinkThreatFeed.Result.NOT_LISTED -> {
+                                terminal.append("\n[+] Threat feed lookup completed\n[+] No known feed match\n[✓] SCAN SUCCESS — CHECKS COMPLETED")
+                                terminal.setTextColor(Color.rgb(65, 255, 135))
                                 if (local.first.startsWith("SUSPICIOUS")) {
                                     scanResult.text = local.first + "\n" + local.second + "\n\nOpenPhish: no matching entry found. This does NOT mean the link is safe."
                                     scanResult.setTextColor(Color.rgb(255, 120, 120))
@@ -211,6 +228,8 @@ class MainActivity : Activity() {
                                 }
                             }
                             LinkThreatFeed.Result.UNAVAILABLE -> {
+                                terminal.append("\n[!] Threat feed connection unavailable\n[!] ONLINE CHECK INCOMPLETE")
+                                terminal.setTextColor(Color.rgb(255, 190, 70))
                                 scanResult.text = local.first + "\n" + local.second + "\n\nONLINE CHECK UNAVAILABLE — the threat feed could not be reached. The result is not verified; do not treat it as safe."
                                 scanResult.setTextColor(Color.rgb(255, 205, 90))
                             }
